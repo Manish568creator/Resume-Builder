@@ -1,0 +1,218 @@
+<!-- Modern Clean ATS Template -->
+<div class="space-y-5">
+    <!-- Header -->
+    <div class="border-b-2 {% if resume.color_scheme == 'emerald' %}border-emerald-600 text-emerald-950{% elif resume.color_scheme == 'indigo' %}border-indigo-600 text-indigo-950{% elif resume.color_scheme == 'violet' %}border-violet-600 text-violet-950{% elif resume.color_scheme == 'amber' %}border-amber-600 text-amber-950{% elif resume.color_scheme == 'slate' %}border-slate-700 text-slate-900{% else %}border-blue-600 text-blue-950{% endif %} pb-4">
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">
+            {{ resume.personal_info.full_name|default:"Your Full Name" }}
+        </h1>
+        <p class="text-base font-semibold {% if resume.color_scheme == 'emerald' %}text-emerald-700{% elif resume.color_scheme == 'indigo' %}text-indigo-700{% elif resume.color_scheme == 'violet' %}text-violet-700{% elif resume.color_scheme == 'amber' %}text-amber-700{% elif resume.color_scheme == 'slate' %}text-slate-700{% else %}text-blue-700{% endif %} mt-0.5">
+            {{ resume.personal_info.job_title|default:resume.target_role }}
+        </p>
+
+        <!-- Contact details row -->
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 mt-2.5">
+            {% if resume.personal_info.email %}
+                <span class="flex items-center gap-1">
+                    <span class="font-medium text-slate-800">Email:</span> {{ resume.personal_info.email }}
+                </span>
+            {% endif %}
+            {% if resume.personal_info.phone %}
+                <span class="flex items-center gap-1">
+                    <span class="font-medium text-slate-800">Phone:</span> {{ resume.personal_info.phone }}
+                </span>
+            {% endif %}
+            {% if resume.personal_info.location %}
+                <span class="flex items-center gap-1">
+                    <span class="font-medium text-slate-800">Location:</span> {{ resume.personal_info.location }}
+                </span>
+            {% endif %}
+            {% if resume.personal_info.linkedin %}
+                <span class="flex items-center gap-1">
+                    <span class="font-medium text-slate-800">LinkedIn:</span>
+                    <a href="{{ resume.personal_info.linkedin }}" target="_blank" class="text-blue-600 hover:underline">{{ resume.personal_info.linkedin }}</a>
+                </span>
+            {% endif %}
+            {% if resume.personal_info.github %}
+                <span class="flex items-center gap-1">
+                    <span class="font-medium text-slate-800">GitHub:</span>
+                    <a href="{{ resume.personal_info.github }}" target="_blank" class="text-blue-600 hover:underline">{{ resume.personal_info.github }}</a>
+                </span>
+            {% endif %}
+            {% if resume.personal_info.website %}
+                <span class="flex items-center gap-1">
+                    <span class="font-medium text-slate-800">Portfolio:</span>
+                    <a href="{{ resume.personal_info.website }}" target="_blank" class="text-blue-600 hover:underline">{{ resume.personal_info.website }}</a>
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Summary -->
+    {% if resume.personal_info.summary %}
+        <div class="space-y-1.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800{% elif resume.color_scheme == 'indigo' %}text-indigo-800{% elif resume.color_scheme == 'violet' %}text-violet-800{% elif resume.color_scheme == 'amber' %}text-amber-800{% elif resume.color_scheme == 'slate' %}text-slate-800{% else %}text-blue-800{% endif %}">
+                Professional Summary
+            </h2>
+            <p class="text-slate-700 leading-relaxed text-justify">
+                {{ resume.personal_info.summary }}
+            </p>
+        </div>
+    {% endif %}
+
+    <!-- Experience -->
+    {% if resume.experiences.all %}
+        <div class="space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800 border-b border-emerald-200{% elif resume.color_scheme == 'indigo' %}text-indigo-800 border-b border-indigo-200{% elif resume.color_scheme == 'violet' %}text-violet-800 border-b border-violet-200{% elif resume.color_scheme == 'amber' %}text-amber-800 border-b border-amber-200{% elif resume.color_scheme == 'slate' %}text-slate-800 border-b border-slate-200{% else %}text-blue-800 border-b border-blue-200{% endif %} pb-1">
+                Work Experience
+            </h2>
+            <div class="space-y-3">
+                {% for exp in resume.experiences.all %}
+                    <div class="space-y-1">
+                        <div class="flex justify-between items-baseline flex-wrap">
+                            <span class="font-bold text-slate-900">{{ exp.position }}</span>
+                            <span class="text-xs font-medium text-slate-600">{{ exp.start_date }} – {% if exp.is_current %}Present{% else %}{{ exp.end_date }}{% endif %}</span>
+                        </div>
+                        <div class="flex justify-between items-baseline text-xs font-semibold text-slate-700">
+                            <span>{{ exp.company }}</span>
+                            {% if exp.location %}<span class="text-slate-500 font-normal">{{ exp.location }}</span>{% endif %}
+                        </div>
+                        {% if exp.bullets_list %}
+                            <ul class="list-disc list-outside ml-4 space-y-1 text-slate-700 mt-1">
+                                {% for bullet in exp.bullets_list %}
+                                    <li>{{ bullet }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% elif exp.description %}
+                            <p class="text-slate-700 whitespace-pre-line">{{ exp.description }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Skills -->
+    {% if resume.skill_categories.all %}
+        <div class="space-y-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800 border-b border-emerald-200{% elif resume.color_scheme == 'indigo' %}text-indigo-800 border-b border-indigo-200{% elif resume.color_scheme == 'violet' %}text-violet-800 border-b border-violet-200{% elif resume.color_scheme == 'amber' %}text-amber-800 border-b border-amber-200{% elif resume.color_scheme == 'slate' %}text-slate-800 border-b border-slate-200{% else %}text-blue-800 border-b border-blue-200{% endif %} pb-1">
+                Core Competencies & Skills
+            </h2>
+            <div class="space-y-1.5 text-xs">
+                {% for cat in resume.skill_categories.all %}
+                    <div class="flex flex-wrap items-baseline gap-2">
+                        <span class="font-bold text-slate-900 w-44 flex-shrink-0">{{ cat.name }}:</span>
+                        <div class="flex-1 flex flex-wrap gap-1.5">
+                            {% for skill in cat.skills.all %}
+                                <span class="px-2 py-0.5 rounded font-medium {% if resume.color_scheme == 'emerald' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% elif resume.color_scheme == 'indigo' %}bg-indigo-50 text-indigo-800 border border-indigo-200{% elif resume.color_scheme == 'violet' %}bg-violet-50 text-violet-800 border border-violet-200{% elif resume.color_scheme == 'amber' %}bg-amber-50 text-amber-800 border border-amber-200{% elif resume.color_scheme == 'slate' %}bg-slate-100 text-slate-800 border border-slate-200{% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+                                    {{ skill.name }}
+                                </span>
+                            {% empty %}
+                                <span class="text-slate-400">No skills added</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Projects -->
+    {% if resume.projects.all %}
+        <div class="space-y-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800 border-b border-emerald-200{% elif resume.color_scheme == 'indigo' %}text-indigo-800 border-b border-indigo-200{% elif resume.color_scheme == 'violet' %}text-violet-800 border-b border-violet-200{% elif resume.color_scheme == 'amber' %}text-amber-800 border-b border-amber-200{% elif resume.color_scheme == 'slate' %}text-slate-800 border-b border-slate-200{% else %}text-blue-800 border-b border-blue-200{% endif %} pb-1">
+                Technical Projects
+            </h2>
+            <div class="space-y-2.5">
+                {% for proj in resume.projects.all %}
+                    <div class="space-y-0.5">
+                        <div class="flex justify-between items-baseline flex-wrap">
+                            <span class="font-bold text-slate-900">{{ proj.title }}</span>
+                            <div class="space-x-2 text-xs text-blue-600">
+                                {% if proj.live_url %}<a href="{{ proj.live_url }}" target="_blank" class="hover:underline">Live Demo</a>{% endif %}
+                                {% if proj.repo_url %}<a href="{{ proj.repo_url }}" target="_blank" class="hover:underline">Repository</a>{% endif %}
+                            </div>
+                        </div>
+                        {% if proj.technologies %}
+                            <p class="text-xs font-medium text-slate-600"><span class="text-slate-800 font-semibold">Technologies:</span> {{ proj.technologies }}</p>
+                        {% endif %}
+                        {% if proj.bullets_list %}
+                            <ul class="list-disc list-outside ml-4 space-y-0.5 text-slate-700 mt-1">
+                                {% for bullet in proj.bullets_list %}
+                                    <li>{{ bullet }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Education & Certifications -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% if resume.educations.all %}
+            <div class="space-y-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800 border-b border-emerald-200{% elif resume.color_scheme == 'indigo' %}text-indigo-800 border-b border-indigo-200{% elif resume.color_scheme == 'violet' %}text-violet-800 border-b border-violet-200{% elif resume.color_scheme == 'amber' %}text-amber-800 border-b border-amber-200{% elif resume.color_scheme == 'slate' %}text-slate-800 border-b border-slate-200{% else %}text-blue-800 border-b border-blue-200{% endif %} pb-1">
+                    Education
+                </h2>
+                {% for edu in resume.educations.all %}
+                    <div class="text-xs space-y-0.5">
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>{{ edu.degree }}{% if edu.field_of_study %} in {{ edu.field_of_study }}{% endif %}</span>
+                            <span class="text-slate-500 font-normal">{{ edu.end_date }}</span>
+                        </div>
+                        <div class="text-slate-700">{{ edu.institution }} {% if edu.location %}• {{ edu.location }}{% endif %}</div>
+                        {% if edu.gpa %}<div class="text-slate-600 font-medium">GPA: {{ edu.gpa }}</div>{% endif %}
+                        {% if edu.highlights_list %}
+                            <ul class="list-disc list-outside ml-4 text-slate-600 mt-0.5">
+                                {% for h in edu.highlights_list %}
+                                    <li>{{ h }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if resume.certifications.all %}
+            <div class="space-y-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800 border-b border-emerald-200{% elif resume.color_scheme == 'indigo' %}text-indigo-800 border-b border-indigo-200{% elif resume.color_scheme == 'violet' %}text-violet-800 border-b border-violet-200{% elif resume.color_scheme == 'amber' %}text-amber-800 border-b border-amber-200{% elif resume.color_scheme == 'slate' %}text-slate-800 border-b border-slate-200{% else %}text-blue-800 border-b border-blue-200{% endif %} pb-1">
+                    Certifications
+                </h2>
+                {% for cert in resume.certifications.all %}
+                    <div class="text-xs space-y-0.5">
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>{{ cert.name }}</span>
+                            <span class="text-slate-500 font-normal">{{ cert.issue_date }}</span>
+                        </div>
+                        <div class="text-slate-700">{{ cert.issuer }} {% if cert.credential_id %}• ID: {{ cert.credential_id }}{% endif %}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Custom Sections -->
+    {% if resume.custom_sections.all %}
+        {% for cs in resume.custom_sections.all %}
+            <div class="space-y-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider {% if resume.color_scheme == 'emerald' %}text-emerald-800 border-b border-emerald-200{% elif resume.color_scheme == 'indigo' %}text-indigo-800 border-b border-indigo-200{% elif resume.color_scheme == 'violet' %}text-violet-800 border-b border-violet-200{% elif resume.color_scheme == 'amber' %}text-amber-800 border-b border-amber-200{% elif resume.color_scheme == 'slate' %}text-slate-800 border-b border-slate-200{% else %}text-blue-800 border-b border-blue-200{% endif %} pb-1">
+                    {{ cs.title }}
+                </h2>
+                <div class="space-y-1.5 text-xs">
+                    {% for item in cs.items.all %}
+                        <div class="flex justify-between items-baseline">
+                            <div>
+                                <span class="font-bold text-slate-900">{{ item.title }}</span>
+                                {% if item.subtitle %}<span class="text-slate-600 ml-1.5">– {{ item.subtitle }}</span>{% endif %}
+                                {% if item.description %}<p class="text-slate-700 mt-0.5">{{ item.description }}</p>{% endif %}
+                            </div>
+                            {% if item.date %}<span class="text-slate-500">{{ item.date }}</span>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>

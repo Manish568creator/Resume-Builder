@@ -1,0 +1,96 @@
+<!-- Creative Modern Sidebar Template -->
+<div class="grid grid-cols-12 gap-6">
+    <!-- Left Sidebar (4 cols) -->
+    <div class="col-span-4 bg-slate-100 p-5 rounded-xl space-y-5 text-xs">
+        <div>
+            <h1 class="text-xl font-black text-slate-900 leading-tight">{{ resume.personal_info.full_name|default:"Your Name" }}</h1>
+            <p class="text-xs font-bold text-blue-600 mt-1 uppercase">{{ resume.personal_info.job_title|default:resume.target_role }}</p>
+        </div>
+
+        <div class="space-y-2">
+            <h3 class="font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">Contact</h3>
+            {% if resume.personal_info.email %}<p class="break-all"><span class="font-semibold text-slate-900">Email:</span><br>{{ resume.personal_info.email }}</p>{% endif %}
+            {% if resume.personal_info.phone %}<p><span class="font-semibold text-slate-900">Phone:</span><br>{{ resume.personal_info.phone }}</p>{% endif %}
+            {% if resume.personal_info.location %}<p><span class="font-semibold text-slate-900">Location:</span><br>{{ resume.personal_info.location }}</p>{% endif %}
+            {% if resume.personal_info.linkedin %}<p class="break-all"><span class="font-semibold text-slate-900">LinkedIn:</span><br>{{ resume.personal_info.linkedin }}</p>{% endif %}
+        </div>
+
+        {% if resume.skill_categories.all %}
+            <div class="space-y-2">
+                <h3 class="font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">Skills</h3>
+                {% for cat in resume.skill_categories.all %}
+                    <div class="space-y-1">
+                        <p class="font-semibold text-slate-900">{{ cat.name }}</p>
+                        <div class="flex flex-wrap gap-1">
+                            {% for skill in cat.skills.all %}
+                                <span class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] text-slate-700 font-medium">
+                                    {{ skill.name }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if resume.educations.all %}
+            <div class="space-y-2">
+                <h3 class="font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">Education</h3>
+                {% for edu in resume.educations.all %}
+                    <div class="space-y-0.5">
+                        <p class="font-bold text-slate-900">{{ edu.degree }}</p>
+                        <p class="text-slate-600">{{ edu.institution }}</p>
+                        <p class="text-[10px] text-slate-500">{{ edu.end_date }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Main Column (8 cols) -->
+    <div class="col-span-8 space-y-5 text-xs">
+        {% if resume.personal_info.summary %}
+            <div class="space-y-1">
+                <h3 class="font-bold uppercase tracking-wider text-slate-900 border-b-2 border-blue-600 pb-1">Profile</h3>
+                <p class="text-slate-700 leading-relaxed text-justify">{{ resume.personal_info.summary }}</p>
+            </div>
+        {% endif %}
+
+        {% if resume.experiences.all %}
+            <div class="space-y-3">
+                <h3 class="font-bold uppercase tracking-wider text-slate-900 border-b-2 border-blue-600 pb-1">Experience</h3>
+                {% for exp in resume.experiences.all %}
+                    <div class="space-y-1">
+                        <div class="flex justify-between font-bold text-slate-900">
+                            <span>{{ exp.position }}</span>
+                            <span class="text-slate-500 font-normal">{{ exp.start_date }} – {% if exp.is_current %}Present{% else %}{{ exp.end_date }}{% endif %}</span>
+                        </div>
+                        <p class="font-semibold text-blue-700">{{ exp.company }}</p>
+                        {% if exp.bullets_list %}
+                            <ul class="list-disc list-outside ml-4 space-y-1 text-slate-700">
+                                {% for bullet in exp.bullets_list %}<li>{{ bullet }}</li>{% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if resume.projects.all %}
+            <div class="space-y-2">
+                <h3 class="font-bold uppercase tracking-wider text-slate-900 border-b-2 border-blue-600 pb-1">Featured Projects</h3>
+                {% for proj in resume.projects.all %}
+                    <div class="space-y-0.5">
+                        <span class="font-bold text-slate-900">{{ proj.title }}</span>
+                        {% if proj.technologies %}<span class="text-slate-500 text-[11px]">({{ proj.technologies }})</span>{% endif %}
+                        {% if proj.bullets_list %}
+                            <ul class="list-disc list-outside ml-4 text-slate-700 space-y-0.5">
+                                {% for bullet in proj.bullets_list %}<li>{{ bullet }}</li>{% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>

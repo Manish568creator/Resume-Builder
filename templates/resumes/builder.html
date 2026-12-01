@@ -1,0 +1,895 @@
+{% extends 'base.html' %}
+
+{% block title %}Editor - {{ resume.title }} - ResumeCraft AI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="h-[calc(100vh-65px)] flex flex-col bg-slate-100 overflow-hidden">
+    <!-- Top Action Bar -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 z-20 shadow-sm flex-shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <a href="{% url 'dashboard' %}" class="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition" title="Back to Dashboard">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div class="min-w-0">
+                <input type="text" form="mainResumeForm" name="title" value="{{ resume.title }}" class="font-bold text-slate-900 text-sm sm:text-base bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 rounded px-2 py-0.5 focus:outline-none transition w-full max-w-[280px] sm:max-w-xs truncate" placeholder="Resume Title">
+                <p class="text-[11px] text-slate-400 px-2 -mt-0.5">Template: <span class="capitalize font-medium text-slate-600">{{ resume.template }}</span> • Saved in SQL DB</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <!-- ATS Score Badge & Trigger -->
+            <button type="button" onclick="openAtsModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border transition shadow-sm {% if resume.ats_score >= 80 %}bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100{% elif resume.ats_score >= 60 %}bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100{% else %}bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100{% endif %}">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span class="text-xs font-bold" id="topAtsScoreBadge">ATS Score: {{ resume.ats_score }}%</span>
+            </button>
+
+            <!-- Job Match & ATS Audit -->
+            <button type="button" onclick="openAtsModal()" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 hidden md:flex">
+                <i data-lucide="scan-search" class="w-4 h-4"></i>
+                <span>ATS & Job Match</span>
+            </button>
+
+            <!-- Preview Mode -->
+            <a href="{% url 'resumes:preview' resume.id %}" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" title="Full Preview">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+            </a>
+
+            <!-- Print / PDF -->
+            <a href="{% url 'resumes:print' resume.id %}" target="_blank" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Print / PDF</span>
+            </a>
+
+            <!-- Save All -->
+            <button type="submit" form="mainResumeForm" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-md shadow-blue-600/30">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Save</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace (Editor & Live Preview) -->
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Left Column: Form Sections (Tabs & Accordion) -->
+        <div class="w-full lg:w-1/2 flex flex-col border-r border-slate-200 bg-white overflow-hidden">
+            <!-- Section Tabs Nav -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-slate-200 px-4 py-2 bg-slate-50/70 text-xs font-medium text-slate-600 flex-shrink-0">
+                <button type="button" onclick="switchTab('personal')" id="tab-btn-personal" class="tab-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                    <span>Contact</span>
+                </button>
+                <button type="button" onclick="switchTab('summary')" id="tab-btn-summary" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>Summary</span>
+                </button>
+                <button type="button" onclick="switchTab('experience')" id="tab-btn-experience" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
+                    <span>Experience</span>
+                </button>
+                <button type="button" onclick="switchTab('skills')" id="tab-btn-skills" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                    <span>Skills</span>
+                </button>
+                <button type="button" onclick="switchTab('education')" id="tab-btn-education" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                    <span>Education</span>
+                </button>
+                <button type="button" onclick="switchTab('projects')" id="tab-btn-projects" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="folder-git-2" class="w-3.5 h-3.5"></i>
+                    <span>Projects</span>
+                </button>
+                <button type="button" onclick="switchTab('certifications')" id="tab-btn-certifications" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                    <span>Certs</span>
+                </button>
+                <button type="button" onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn px-3 py-1.5 rounded-lg hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                    <span>Design & Theme</span>
+                </button>
+            </div>
+
+            <!-- Scrollable Tab Content Container -->
+            <form id="mainResumeForm" method="POST" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+                {% csrf_token %}
+
+                <!-- Tab 1: Personal / Contact Info -->
+                <div id="tab-content-personal" class="tab-content space-y-4">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Personal & Contact Details</h2>
+                            <p class="text-xs text-slate-500">Ensure contact information is 100% accurate for recruiters and ATS parsers</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                            <input type="text" name="full_name" value="{{ pi.full_name }}" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Alex Rivera">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Job Title *</label>
+                            <input type="text" id="id_job_title" name="job_title" value="{{ pi.job_title }}" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Senior Software Engineer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                            <input type="email" name="email" value="{{ pi.email }}" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="alex@example.com">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+                            <input type="text" name="phone" value="{{ pi.phone }}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="+1 (555) 000-0000">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Location / Address</label>
+                        <input type="text" name="location" value="{{ pi.location }}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="San Francisco, CA or Remote">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">LinkedIn URL</label>
+                            <input type="text" name="linkedin" value="{{ pi.linkedin }}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="linkedin.com/in/alex">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub URL</label>
+                            <input type="text" name="github" value="{{ pi.github }}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="github.com/alex">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Portfolio / Website</label>
+                            <input type="text" name="website" value="{{ pi.website }}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="alexrivera.dev">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Summary -->
+                <div id="tab-content-summary" class="tab-content hidden space-y-4">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Professional Summary</h2>
+                            <p class="text-xs text-slate-500">A strong 3-4 sentence elevator pitch demonstrating your key value and achievements</p>
+                        </div>
+                        <button type="button" onclick="triggerAiSummary()" id="aiSummaryBtn" class="px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>AI Generate Summary</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <textarea id="summaryTextarea" name="summary" rows="6" class="w-full p-4 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none leading-relaxed" placeholder="Results-driven professional with expertise in...">{{ pi.summary }}</textarea>
+                    </div>
+
+                    <div class="p-3.5 bg-blue-50 rounded-xl border border-blue-200 text-xs text-blue-800 space-y-1">
+                        <div class="font-bold flex items-center gap-1.5">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-blue-600"></i>
+                            <span>ATS Tip for Summaries</span>
+                        </div>
+                        <p>Keep your summary between 35 and 65 words. Highlight your target role title, top 3-4 skills, and a measurable business impact.</p>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Work Experience -->
+                <div id="tab-content-experience" class="tab-content hidden space-y-5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Work Experience</h2>
+                            <p class="text-xs text-slate-500">Focus on quantifiable results and lead each bullet with strong action verbs</p>
+                        </div>
+                        <button type="button" onclick="submitAddItem('experience')" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add Position</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        {% for exp in experiences %}
+                            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3 relative group">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                        <i data-lucide="briefcase" class="w-4 h-4 text-blue-600"></i>
+                                        Position #{{ forloop.counter }}
+                                    </span>
+                                    <button type="button" onclick="submitDeleteItem('experience', {{ exp.id }})" class="text-slate-400 hover:text-red-600 transition p-1" title="Delete Position">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Job Title / Position *</label>
+                                        <input type="text" name="exp_{{ exp.id }}_position" value="{{ exp.position }}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Company Name *</label>
+                                        <input type="text" name="exp_{{ exp.id }}_company" value="{{ exp.company }}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Start Date</label>
+                                        <input type="text" name="exp_{{ exp.id }}_start_date" value="{{ exp.start_date }}" placeholder="Jun 2022" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">End Date</label>
+                                        <input type="text" name="exp_{{ exp.id }}_end_date" value="{{ exp.end_date }}" placeholder="Present" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div class="flex items-center gap-2 pt-4">
+                                        <input type="checkbox" name="exp_{{ exp.id }}_is_current" id="curr_{{ exp.id }}" {% if exp.is_current %}checked{% endif %} class="rounded text-blue-600">
+                                        <label for="curr_{{ exp.id }}" class="text-xs text-slate-700">Currently Work Here</label>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-[11px] font-semibold text-slate-700">Bullet Points (STAR Format - 1 per line)</label>
+                                        <button type="button" onclick="enhanceBulletField('exp_desc_{{ exp.id }}')" class="text-indigo-600 hover:text-indigo-800 text-[11px] font-semibold flex items-center gap-1">
+                                            <i data-lucide="sparkles" class="w-3 h-3"></i>
+                                            <span>AI Enhance Selected / First Bullet</span>
+                                        </button>
+                                    </div>
+                                    <textarea id="exp_desc_{{ exp.id }}" name="exp_{{ exp.id }}_description" rows="4" class="w-full p-3 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none leading-relaxed" placeholder="Spearheaded development of scalable APIs, cutting load time by 35% across 50,000+ users.">{{ exp.description }}</textarea>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-6 text-center border border-dashed border-slate-300 rounded-xl space-y-2">
+                                <p class="text-xs text-slate-500">No work experience listed yet.</p>
+                                <button type="button" onclick="submitAddItem('experience')" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+                                    + Add Work Experience
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Tab 4: Skills -->
+                <div id="tab-content-skills" class="tab-content hidden space-y-5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Skills & Keywords</h2>
+                            <p class="text-xs text-slate-500">Group skills into logical categories to pass ATS keyword match algorithms</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="triggerAiSkills()" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>AI Suggest Skills</span>
+                            </button>
+                            <button type="button" onclick="submitAddItem('skill_category')" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>New Category</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        {% for cat in skill_categories %}
+                            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-xs text-slate-800">{{ cat.name }}</span>
+                                    <button type="button" onclick="submitDeleteItem('skill_category', {{ cat.id }})" class="text-slate-400 hover:text-red-600 transition p-1" title="Delete Category">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Skill tags -->
+                                <div class="flex flex-wrap gap-1.5 items-center">
+                                    {% for skill in cat.skills.all %}
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-300 rounded-md text-xs font-medium text-slate-800 shadow-sm">
+                                            <span>{{ skill.name }}</span>
+                                            <button type="button" onclick="submitDeleteItem('skill', {{ skill.id }})" class="text-slate-400 hover:text-red-600 transition">
+                                                <i data-lucide="x" class="w-3 h-3"></i>
+                                            </button>
+                                        </span>
+                                    {% endfor %}
+                                </div>
+
+                                <!-- Add skill input -->
+                                <div class="flex items-center gap-2 pt-2 border-t border-slate-200">
+                                    <input type="text" id="new_skill_input_{{ cat.id }}" placeholder="Add skill (e.g. Docker, React)..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <button type="button" onclick="addSkillToCategory({{ cat.id }})" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition">
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-6 text-center border border-dashed border-slate-300 rounded-xl space-y-2">
+                                <p class="text-xs text-slate-500">No skill categories created yet.</p>
+                                <button type="button" onclick="submitAddItem('skill_category')" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+                                    + Add Skill Category
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Tab 5: Education -->
+                <div id="tab-content-education" class="tab-content hidden space-y-5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Education & Academics</h2>
+                            <p class="text-xs text-slate-500">Degrees, colleges, graduation dates, and relevant coursework</p>
+                        </div>
+                        <button type="button" onclick="submitAddItem('education')" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add Education</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        {% for edu in educations %}
+                            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-700">Education #{{ forloop.counter }}</span>
+                                    <button type="button" onclick="submitDeleteItem('education', {{ edu.id }})" class="text-slate-400 hover:text-red-600 transition p-1" title="Delete Education">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Institution / University *</label>
+                                        <input type="text" name="edu_{{ edu.id }}_institution" value="{{ edu.institution }}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Degree *</label>
+                                        <input type="text" name="edu_{{ edu.id }}_degree" value="{{ edu.degree }}" placeholder="Bachelor of Science" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Field of Study</label>
+                                        <input type="text" name="edu_{{ edu.id }}_field_of_study" value="{{ edu.field_of_study }}" placeholder="Computer Science" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Graduation Year / Date</label>
+                                        <input type="text" name="edu_{{ edu.id }}_end_date" value="{{ edu.end_date }}" placeholder="2024" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">GPA / Score</label>
+                                        <input type="text" name="edu_{{ edu.id }}_gpa" value="{{ edu.gpa }}" placeholder="3.8 / 4.0" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-6 text-center border border-dashed border-slate-300 rounded-xl space-y-2">
+                                <p class="text-xs text-slate-500">No education entries listed yet.</p>
+                                <button type="button" onclick="submitAddItem('education')" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+                                    + Add Education
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Tab 6: Projects -->
+                <div id="tab-content-projects" class="tab-content hidden space-y-5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Technical Projects</h2>
+                            <p class="text-xs text-slate-500">Showcase real-world implementations, open-source work, and live demos</p>
+                        </div>
+                        <button type="button" onclick="submitAddItem('project')" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add Project</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        {% for proj in projects %}
+                            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-700">Project #{{ forloop.counter }}</span>
+                                    <button type="button" onclick="submitDeleteItem('project', {{ proj.id }})" class="text-slate-400 hover:text-red-600 transition p-1" title="Delete Project">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Project Title *</label>
+                                        <input type="text" name="proj_{{ proj.id }}_title" value="{{ proj.title }}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Your Role</label>
+                                        <input type="text" name="proj_{{ proj.id }}_role" value="{{ proj.role }}" placeholder="Lead Developer" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Technologies Used</label>
+                                    <input type="text" name="proj_{{ proj.id }}_technologies" value="{{ proj.technologies }}" placeholder="Python, Django, React, Docker, SQLite" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Live Demo URL</label>
+                                        <input type="text" name="proj_{{ proj.id }}_live_url" value="{{ proj.live_url }}" placeholder="https://myproject.com" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Repository URL</label>
+                                        <input type="text" name="proj_{{ proj.id }}_repo_url" value="{{ proj.repo_url }}" placeholder="https://github.com/..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Project Bullet Points (1 per line)</label>
+                                    <textarea name="proj_{{ proj.id }}_description" rows="3" class="w-full p-3 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none leading-relaxed">{{ proj.description }}</textarea>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-6 text-center border border-dashed border-slate-300 rounded-xl space-y-2">
+                                <p class="text-xs text-slate-500">No projects added yet.</p>
+                                <button type="button" onclick="submitAddItem('project')" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+                                    + Add Project
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Tab 7: Certifications -->
+                <div id="tab-content-certifications" class="tab-content hidden space-y-5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Certifications & Credentials</h2>
+                            <p class="text-xs text-slate-500">Official certificates from AWS, Google, Microsoft, Coursera, etc.</p>
+                        </div>
+                        <button type="button" onclick="submitAddItem('certification')" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add Certification</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        {% for cert in certifications %}
+                            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-700">Certification #{{ forloop.counter }}</span>
+                                    <button type="button" onclick="submitDeleteItem('certification', {{ cert.id }})" class="text-slate-400 hover:text-red-600 transition p-1" title="Delete Certification">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Certificate Name *</label>
+                                        <input type="text" name="cert_{{ cert.id }}_name" value="{{ cert.name }}" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Issuer Organization *</label>
+                                        <input type="text" name="cert_{{ cert.id }}_issuer" value="{{ cert.issuer }}" placeholder="Amazon Web Services" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Issue Date</label>
+                                        <input type="text" name="cert_{{ cert.id }}_issue_date" value="{{ cert.issue_date }}" placeholder="2023" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Credential ID</label>
+                                        <input type="text" name="cert_{{ cert.id }}_credential_id" value="{{ cert.credential_id }}" placeholder="AWS-12345" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="p-6 text-center border border-dashed border-slate-300 rounded-xl space-y-2">
+                                <p class="text-xs text-slate-500">No certifications added yet.</p>
+                                <button type="button" onclick="submitAddItem('certification')" class="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+                                    + Add Certification
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Tab 8: Design Settings -->
+                <div id="tab-content-settings" class="tab-content hidden space-y-5">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Design & Template Customization</h2>
+                            <p class="text-xs text-slate-500">Choose between 5 ATS-compliant templates, color schemes, and fonts</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Resume Template Style</label>
+                            {{ settings_form.template }}
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Color Palette Accent</label>
+                            {{ settings_form.color_scheme }}
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Font Family</label>
+                            {{ settings_form.font_family }}
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Spacing Density</label>
+                            {{ settings_form.spacing }}
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-200">
+                            <div class="flex items-center gap-2 mb-2">
+                                {{ settings_form.is_public }}
+                                <label class="text-xs font-bold text-slate-800">Enable Public Shareable Link</label>
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                                <span class="truncate">Share URL: <code class="text-blue-600">/resumes/share/{{ resume.share_slug }}/</code></span>
+                                <a href="{% url 'resumes:public_view' resume.share_slug %}" target="_blank" class="text-blue-600 hover:underline flex-shrink-0 ml-2">Open Link</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Right Column: Live Interactive Preview Pane -->
+        <div class="hidden lg:flex lg:w-1/2 bg-slate-200/70 p-6 overflow-y-auto flex-col items-center justify-start relative">
+            <div class="sticky top-2 z-10 mb-4 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full border border-slate-300/80 shadow-sm flex items-center gap-3 text-xs text-slate-700">
+                <span class="flex items-center gap-1.5 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Live Preview</span>
+                </span>
+                <span>•</span>
+                <span class="capitalize font-semibold text-blue-600">{{ resume.template }} Template</span>
+            </div>
+
+            <!-- Resume Render Container -->
+            <div id="livePreviewContainer" class="w-full flex justify-center pb-12">
+                {% include 'resumes/templates/render_resume.html' %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: ATS Optimization & Job Match Analyzer -->
+<div id="atsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="scan-search" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">ATS Scanner & Job Keyword Matcher</h3>
+                    <p class="text-xs text-slate-500">Audit your resume for Applicant Tracking Systems & paste target job descriptions</p>
+                </div>
+            </div>
+            <button onclick="closeAtsModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-6 flex-1">
+            <!-- Job Description Input -->
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">Paste Target Job Description (Optional)</label>
+                <textarea id="jobDescriptionInput" rows="4" class="w-full p-3 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Paste the job requirements and description here from LinkedIn, Indeed, etc. to scan for missing keywords..."></textarea>
+                <div class="flex justify-end">
+                    <button type="button" onclick="runAtsScan()" id="runAtsBtn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                        <span>Scan & Match Job Keywords</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ATS Score Result Card -->
+            <div id="atsScanResult" class="space-y-5 pt-4 border-t border-slate-100">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center font-black text-xl text-blue-600 shadow-sm" id="modalOverallScore">
+                            {{ resume.ats_score }}%
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Overall ATS Score</p>
+                            <p class="text-xs text-slate-700 font-medium mt-0.5" id="modalScoreSummary">Good candidate profile</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center font-black text-xl text-indigo-600 shadow-sm" id="modalJobMatchScore">
+                            --%
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase">Job Match Rate</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Based on pasted job text</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Missing Keywords Alert -->
+                <div id="missingKeywordsBox" class="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-2 hidden">
+                    <div class="flex items-center gap-2 text-xs font-bold text-amber-800">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+                        <span>Missing High-Priority Keywords:</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="missingKeywordsList"></div>
+                    <p class="text-[11px] text-amber-700 mt-1">Tip: Click any missing keyword above to automatically add it to your Technical Skills.</p>
+                </div>
+
+                <!-- Matched Keywords -->
+                <div id="matchedKeywordsBox" class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-2">
+                    <div class="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Matched Keywords Detected:</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="matchedKeywordsList">
+                        <span class="text-xs text-emerald-700">Python, Django, SQL, REST APIs, Git</span>
+                    </div>
+                </div>
+
+                <!-- Actionable Checklist -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Optimization Recommendations</h4>
+                    <ul class="space-y-1.5 text-xs text-slate-600" id="recommendationsList">
+                        <li class="flex items-start gap-2">
+                            <i data-lucide="check" class="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5"></i>
+                            <span>Standard single or double column ATS layout.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i data-lucide="info" class="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5"></i>
+                            <span>Add quantifiable metrics (percentages, scale, numbers) to your experience bullets.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+            <button onclick="closeAtsModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl">
+                Done
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden POST forms for item adding/deleting -->
+<form id="addItemForm" method="POST" action="" class="hidden">
+    {% csrf_token %}
+</form>
+<form id="deleteItemForm" method="POST" action="" class="hidden">
+    {% csrf_token %}
+</form>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const RESUME_ID = {{ resume.id }};
+    const CSRF_TOKEN = "{{ csrf_token }}";
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('bg-blue-600', 'text-white', 'font-semibold');
+            btn.classList.add('text-slate-700');
+        });
+
+        const activeContent = document.getElementById('tab-content-' + tabName);
+        const activeBtn = document.getElementById('tab-btn-' + tabName);
+        if (activeContent) activeContent.classList.remove('hidden');
+        if (activeBtn) {
+            activeBtn.classList.add('bg-blue-600', 'text-white', 'font-semibold');
+            activeBtn.classList.remove('text-slate-700');
+        }
+    }
+
+    function submitAddItem(itemType) {
+        const form = document.getElementById('addItemForm');
+        form.action = `/resumes/${RESUME_ID}/add/${itemType}/`;
+        form.submit();
+    }
+
+    function submitDeleteItem(itemType, itemId) {
+        if (!confirm('Are you sure you want to remove this entry?')) return;
+        const form = document.getElementById('deleteItemForm');
+        form.action = `/resumes/${RESUME_ID}/delete/${itemType}/${itemId}/`;
+        form.submit();
+    }
+
+    function addSkillToCategory(categoryId) {
+        const input = document.getElementById(`new_skill_input_${categoryId}`);
+        const skillName = input.value.trim();
+        if (!skillName) return;
+
+        const form = document.getElementById('addItemForm');
+        form.action = `/resumes/${RESUME_ID}/add/skill/`;
+        form.innerHTML = `
+            <input type="hidden" name="csrfmiddlewaretoken" value="${CSRF_TOKEN}">
+            <input type="hidden" name="category_id" value="${categoryId}">
+            <input type="hidden" name="name" value="${skillName}">
+        `;
+        form.submit();
+    }
+
+    // AI Summary Trigger
+    async function triggerAiSummary() {
+        const btn = document.getElementById('aiSummaryBtn');
+        const role = document.getElementById('id_job_title').value || 'Software Engineer';
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Generating...';
+        lucide.createIcons();
+
+        try {
+            const formData = new FormData();
+            formData.append('role', role);
+            formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+
+            const res = await fetch('/ai/generate-summary/', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                document.getElementById('summaryTextarea').value = data.summary;
+            }
+        } catch (err) {
+            console.error('AI summary error:', err);
+        } finally {
+            btn.innerHTML = originalText;
+            lucide.createIcons();
+        }
+    }
+
+    // AI Bullet Enhancer
+    async function enhanceBulletField(textareaId) {
+        const ta = document.getElementById(textareaId);
+        const lines = ta.value.split('\n');
+        const firstLine = lines.find(l => l.trim().length > 5) || lines[0] || '';
+        const role = document.getElementById('id_job_title').value || 'Engineer';
+
+        try {
+            const formData = new FormData();
+            formData.append('bullet', firstLine);
+            formData.append('role', role);
+            formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+
+            const res = await fetch('/ai/enhance-bullet/', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                // Replace or append
+                lines[0] = data.enhanced;
+                ta.value = lines.join('\n');
+            }
+        } catch (err) {
+            console.error('Bullet enhance error:', err);
+        }
+    }
+
+    // AI Skills Suggestion
+    async function triggerAiSkills() {
+        const role = document.getElementById('id_job_title').value || 'Full Stack Developer';
+        try {
+            const formData = new FormData();
+            formData.append('role', role);
+            formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+
+            const res = await fetch('/ai/suggest-skills/', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (data.status === 'success' && data.skills.length > 0) {
+                alert(`AI Recommended Skills for ${role}:\n\n` + data.skills.join(', '));
+            }
+        } catch (err) {
+            console.error('Skills suggest error:', err);
+        }
+    }
+
+    // ATS Modal Open / Close
+    function openAtsModal() {
+        document.getElementById('atsModal').classList.remove('hidden');
+        document.getElementById('atsModal').classList.add('flex');
+    }
+
+    function closeAtsModal() {
+        document.getElementById('atsModal').classList.remove('flex');
+        document.getElementById('atsModal').classList.add('hidden');
+    }
+
+    // Run ATS Scan API
+    async function runAtsScan() {
+        const btn = document.getElementById('runAtsBtn');
+        const jd = document.getElementById('jobDescriptionInput').value;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Scanning...';
+        lucide.createIcons();
+
+        try {
+            const formData = new FormData();
+            formData.append('job_description', jd);
+            formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+
+            const res = await fetch(`/ats/${RESUME_ID}/scan/`, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                document.getElementById('topAtsScoreBadge').textContent = `ATS Score: ${data.overall_score}%`;
+                document.getElementById('modalOverallScore').textContent = `${data.overall_score}%`;
+
+                if (data.job_match_score !== null) {
+                    document.getElementById('modalJobMatchScore').textContent = `${data.job_match_score}%`;
+                }
+
+                // Render missing keywords
+                const missingBox = document.getElementById('missingKeywordsBox');
+                const missingList = document.getElementById('missingKeywordsList');
+                missingList.innerHTML = '';
+                if (data.missing_keywords && data.missing_keywords.length > 0) {
+                    missingBox.classList.remove('hidden');
+                    data.missing_keywords.forEach(kw => {
+                        const badge = document.createElement('span');
+                        badge.className = 'px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-mono text-[11px] cursor-pointer hover:bg-amber-200 transition';
+                        badge.textContent = '+ ' + kw;
+                        badge.title = 'Click to add to skills';
+                        badge.onclick = () => {
+                            // Find first skill category or submit
+                            const firstCat = document.querySelector('[id^="new_skill_input_"]');
+                            if (firstCat) {
+                                firstCat.value = kw;
+                                const catId = firstCat.id.replace('new_skill_input_', '');
+                                addSkillToCategory(catId);
+                            }
+                        };
+                        missingList.appendChild(badge);
+                    });
+                } else {
+                    missingBox.classList.add('hidden');
+                }
+
+                // Render matched keywords
+                const matchedList = document.getElementById('matchedKeywordsList');
+                matchedList.innerHTML = '';
+                if (data.matched_keywords && data.matched_keywords.length > 0) {
+                    data.matched_keywords.forEach(kw => {
+                        const badge = document.createElement('span');
+                        badge.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-mono text-[11px]';
+                        badge.textContent = '✓ ' + kw;
+                        matchedList.appendChild(badge);
+                    });
+                } else {
+                    matchedList.innerHTML = '<span class="text-xs text-slate-500">No matching keywords found</span>';
+                }
+
+                // Render recommendations
+                const recList = document.getElementById('recommendationsList');
+                recList.innerHTML = '';
+                data.recommendations.forEach(r => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2';
+                    li.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5"></i><span>${r}</span>`;
+                    recList.appendChild(li);
+                });
+                lucide.createIcons();
+            }
+        } catch (err) {
+            console.error('ATS scan error:', err);
+        } finally {
+            btn.innerHTML = originalText;
+            lucide.createIcons();
+        }
+    }
+</script>
+{% endblock %}

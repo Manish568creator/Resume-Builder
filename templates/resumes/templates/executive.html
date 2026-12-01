@@ -1,0 +1,66 @@
+<!-- Executive Leadership Template -->
+<div class="space-y-5 text-slate-900">
+    <div class="bg-slate-900 text-white p-6 -mx-8 -mt-8 mb-4">
+        <h1 class="text-3xl font-serif font-bold tracking-tight text-white">{{ resume.personal_info.full_name|default:"Your Full Name" }}</h1>
+        <p class="text-sm font-medium text-slate-300 uppercase tracking-widest mt-1">{{ resume.personal_info.job_title|default:resume.target_role }}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 mt-3 pt-3 border-t border-slate-800">
+            {% if resume.personal_info.email %}<span>{{ resume.personal_info.email }}</span>{% endif %}
+            {% if resume.personal_info.phone %}<span>• {{ resume.personal_info.phone }}</span>{% endif %}
+            {% if resume.personal_info.location %}<span>• {{ resume.personal_info.location }}</span>{% endif %}
+            {% if resume.personal_info.linkedin %}<span>• {{ resume.personal_info.linkedin }}</span>{% endif %}
+        </div>
+    </div>
+
+    {% if resume.personal_info.summary %}
+        <div class="space-y-1">
+            <h2 class="text-xs font-serif font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-900 pb-1">Executive Profile</h2>
+            <p class="text-xs leading-relaxed text-slate-700 text-justify">{{ resume.personal_info.summary }}</p>
+        </div>
+    {% endif %}
+
+    {% if resume.experiences.all %}
+        <div class="space-y-3">
+            <h2 class="text-xs font-serif font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-900 pb-1">Professional Experience</h2>
+            {% for exp in resume.experiences.all %}
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between font-bold text-slate-900">
+                        <span class="text-sm">{{ exp.position }}</span>
+                        <span class="text-slate-600 font-normal">{{ exp.start_date }} – {% if exp.is_current %}Present{% else %}{{ exp.end_date }}{% endif %}</span>
+                    </div>
+                    <div class="font-semibold text-slate-700">{{ exp.company }} {% if exp.location %}• {{ exp.location }}{% endif %}</div>
+                    {% if exp.bullets_list %}
+                        <ul class="list-disc list-outside ml-4 space-y-1 text-slate-700">
+                            {% for bullet in exp.bullets_list %}<li>{{ bullet }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="grid grid-cols-2 gap-4">
+        {% if resume.skill_categories.all %}
+            <div class="space-y-2">
+                <h2 class="text-xs font-serif font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-900 pb-1">Core Competencies</h2>
+                {% for cat in resume.skill_categories.all %}
+                    <div class="text-xs">
+                        <span class="font-bold text-slate-800">{{ cat.name }}:</span>
+                        <p class="text-slate-600">{% for s in cat.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if resume.educations.all %}
+            <div class="space-y-2">
+                <h2 class="text-xs font-serif font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-900 pb-1">Education & Credentials</h2>
+                {% for edu in resume.educations.all %}
+                    <div class="text-xs">
+                        <p class="font-bold text-slate-900">{{ edu.degree }}</p>
+                        <p class="text-slate-700">{{ edu.institution }} ({{ edu.end_date }})</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>

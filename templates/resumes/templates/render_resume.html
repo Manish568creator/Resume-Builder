@@ -1,0 +1,18 @@
+{% load static %}
+<div class="resume-paper bg-white mx-auto shadow-sm rounded-lg overflow-hidden text-slate-800 transition-all
+    {% if resume.font_family == 'inter' %}font-inter{% elif resume.font_family == 'outfit' %}font-outfit{% elif resume.font_family == 'merriweather' %}font-merriweather{% elif resume.font_family == 'playfair' %}font-playfair{% elif resume.font_family == 'mono' %}font-mono{% endif %}
+    {% if resume.spacing == 'compact' %}space-y-3 p-6 text-[12px] leading-snug{% elif resume.spacing == 'spacious' %}space-y-6 p-10 text-[14px] leading-relaxed{% else %}space-y-4 p-8 text-[13px] leading-normal{% endif %}"
+    style="width: 100%; max-width: 800px; min-height: 1050px;">
+
+    {% if resume.template == 'minimalist' %}
+        {% include 'resumes/templates/minimalist.html' %}
+    {% elif resume.template == 'executive' %}
+        {% include 'resumes/templates/executive.html' %}
+    {% elif resume.template == 'tech' %}
+        {% include 'resumes/templates/tech.html' %}
+    {% elif resume.template == 'creative' %}
+        {% include 'resumes/templates/creative.html' %}
+    {% else %}
+        {% include 'resumes/templates/modern.html' %}
+    {% endif %}
+</div>
